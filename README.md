@@ -5,8 +5,6 @@
 - `photos/`：基于 BACH Photos 小图数据的四分类模型，支持 PyTorch 单图推理与 Ascend OM 单图推理。
 - `wsi/`：基于 BACH WSI 的 patch 级分类与 WSI 级聚合方案，支持 PyTorch 推理与 Ascend OM/NPU 推理。
 
-项目目标不是只给出训练脚本，而是提供一套从模型权重、推理代码到 Ascend 部署模型能够对应起来的比赛交付包。
-
 ## 项目简介
 
 本项目采用 UNI 风格 ViT 特征提取器作为病理图像基础模型，并分别针对 Photos 四分类任务和 WSI patch 四分类任务训练轻量分类头。在部署阶段，Photos 任务导出为 `UNI backbone + MLP classifier` 的联合 OM 模型；WSI 任务导出为 `UNI backbone + patch classifier` 的 OM 模型。对于 WSI 级预测，系统先对整张切片进行 patch 滑窗推理，再通过规则聚合器输出 WSI 级类别与置信度。
@@ -29,41 +27,29 @@
 │   └── 02_模型代码说明与自测结果.md
 ├── photos/
 │   ├── code/
-│   │   ├── train_bach_uni.py
-│   │   ├── run_photos_300train_100test.py
-│   │   ├── predict_single_bach_uni.py
-│   │   ├── predict_single_bach_uni_om.py
-│   │   ├── export_photos_onnx.py
-│   │   └── requirements.txt
-│   └── models/
-│       ├── pytorch_model.bin
-│       ├── best_classifier.pt
-│       └── bach_photos_uni_mlp.om
+│       ├── train_bach_uni.py
+│       ├── run_photos_300train_100test.py
+│       ├── predict_single_bach_uni.py
+│       ├── predict_single_bach_uni_om.py
+│       ├── export_photos_onnx.py
+│       └── requirements.txt
 ├── wsi/
 │   ├── code/
-│   │   ├── wsi_common.py
-│   │   ├── extract_wsi_patches.py
-│   │   ├── train_patch_classifier.py
-│   │   ├── infer_patches.py
-│   │   ├── infer_wsi_and_aggregate.py
-│   │   ├── infer_wsi_and_aggregate_om.py
-│   │   └── requirements_phase2.txt
-│   └── models/
-│       ├── pytorch_model.bin
-│       ├── best_patch_classifier.pt
-│       └── bach_wsi_patch_classifier.om
+│       ├── wsi_common.py
+│       ├── extract_wsi_patches.py
+│       ├── train_patch_classifier.py
+│       ├── infer_patches.py
+│       ├── infer_wsi_and_aggregate.py
+│       ├── infer_wsi_and_aggregate_om.py
+│       └── requirements_phase2.txt
 └── README.md
 ```
 
 ## 模型文件说明
 
-### Photos 任务
+**由于模型权重文件体积过大，没有选择上传到本仓库中，可根据需要运行本仓库训练脚本得到模型权重文件**
 
-| 文件 | 作用 |
-| --- | --- |
-| `photos/models/pytorch_model.bin` | UNI backbone 权重 |
-| `photos/models/best_classifier.pt` | Photos 四分类 MLP 分类头 |
-| `photos/models/bach_photos_uni_mlp.om` | Photos 任务 Ascend OM 部署模型 |
+### Photos 任务
 
 Photos 任务的 PyTorch 推理链路为：
 
@@ -79,11 +65,6 @@ input image -> bach_photos_uni_mlp.om -> 4-class probability
 
 ### WSI 任务
 
-| 文件 | 作用 |
-| --- | --- |
-| `wsi/models/pytorch_model.bin` | UNI backbone 权重 |
-| `wsi/models/best_patch_classifier.pt` | WSI patch 四分类分类头 |
-| `wsi/models/bach_wsi_patch_classifier.om` | WSI patch 分类器 Ascend OM 部署模型 |
 
 WSI 任务不是直接把整张 `.svs` 输入模型，而是：
 
@@ -179,29 +160,6 @@ wsi/models/bach_wsi_patch_classifier.om
 
 注意：OM 模型通常和 CANN 版本、芯片型号、算子库版本强相关。如果在其他 CANN 版本中重新编译，建议使用与目标服务器一致的 `soc_version` 和 toolkit 版本。
 
-## GitHub 上传注意事项
-
-本项目包含大模型文件：
-
-- `pytorch_model.bin` 约 1.2 GB
-- `.om` 模型约 600 MB
-
-普通 GitHub 仓库不适合直接提交这些大文件。推荐使用 Git LFS：
-
-```bash
-git lfs install
-git lfs track "*.bin"
-git lfs track "*.pt"
-git lfs track "*.om"
-git add .gitattributes
-```
-
-同时建议忽略 Python 缓存文件：
-
-```text
-__pycache__/
-*.pyc
-```
 
 ## 文档
 
@@ -209,13 +167,3 @@ __pycache__/
 
 - `docs/01_文件清单与适配关系.md`
 - `docs/02_模型代码说明与自测结果.md`
-
-## 项目定位
-
-本仓库适合作为比赛交付与工程复现仓库，重点展示：
-
-- 病理 Photos 四分类训练与部署链路
-- WSI patch 分类与 WSI 级聚合链路
-- PyTorch 到 Ascend OM 的模型部署流程
-- 可解释的 WSI 级置信度设计
-- 面向 Ascend NPU 的推理加速适配
